@@ -95,6 +95,8 @@ h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .section-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 600; }
 .section-head .count { color: var(--muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
 .pill.new { background: var(--primary); color: var(--primary-foreground); }
+.pill-link { text-decoration: none; color: var(--foreground); border: 1px solid var(--border); background: var(--background); }
+.pill-link:hover { background: var(--muted); }
 .footnote { color: var(--muted-foreground); font-size: 12px; margin-top: 4px; }
 .error { color: var(--red); }
 </style>
@@ -165,15 +167,51 @@ const byDeadline = (a, b) => {
 };
 
 const listed = () => state.jobs.filter((j) => j.status === "sonra_bak" && isOpen(j));
-const fit = () => listed().filter((j) => j.verdict === "uygun");
-const maybe = () => listed().filter((j) => j.verdict !== "uygun");
+const fit = () => collapse(listed()).filter((j) => j.verdict === "uygun");
+const maybe = () => collapse(listed()).filter((j) => j.verdict !== "uygun");
 const pending = () => state.jobs.filter((j) => !j.verdict && !j.status && isOpen(j));
 
-function tabJobs(key) {
+function rawTabJobs(key) {
   if (key === "uygun") return listed();
   if (key === "elenen") return state.jobs.filter((j) => j.verdict === "uygun_degil" && !j.status);
   return state.jobs.filter((j) => j.status === key);
 }
+
+function normalize(text) {
+  return (text || "").toLocaleLowerCase("tr").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function groupKey(job) {
+  return job.company ? `${normalize(job.company)}|${normalize(job.title)}` : `id:${job.id}`;
+}
+
+let groups = new Map();
+
+function buildGroups() {
+  groups = new Map();
+  for (const job of state.jobs) {
+    const key = groupKey(job);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(job);
+  }
+}
+
+function collapse(jobs) {
+  const rank = { uygun: 0, emin_degil: 1 };
+  const seen = new Map();
+  for (const job of jobs) {
+    const key = groupKey(job);
+    const current = seen.get(key);
+    const better = !current
+      || (rank[job.verdict] ?? 2) < (rank[current.verdict] ?? 2)
+      || ((rank[job.verdict] ?? 2) === (rank[current.verdict] ?? 2) && job.deadline && !current.deadline);
+    if (better) seen.set(key, job);
+  }
+  return [...seen.values()];
+}
+
+const tabJobs = (key) => collapse(rawTabJobs(key));
+const groupOf = (job) => groups.get(groupKey(job)) || [job];
 
 function relativeTime(iso) {
   if (!iso) return "hiç yapılmadı";
@@ -196,6 +234,10 @@ function deadlinePill(job) {
   return `<span class="pill ${cls}">${text} · ${formatDate(job.deadline)}</span>`;
 }
 
+function capitalize(text) {
+  return text.charAt(0).toLocaleUpperCase("tr") + text.slice(1);
+}
+
 function escapeHtml(text) {
   const div = document.createElement("div");
   div.textContent = text ?? "";
@@ -207,14 +249,22 @@ function isNew(job) {
 }
 
 function card(job) {
+  const copies = groupOf(job);
+  const ids = copies.map((j) => j.id).join(",");
   const buttons = ACTIONS[activeTab]
-    .map(([status, label]) => `<button class="btn btn-sm" data-id="${job.id}" data-status="${status}">${label}</button>`)
+    .map(([status, label]) => `<button class="btn btn-sm" data-ids="${ids}" data-status="${status}">${label}</button>`)
     .join("");
+  const sourceLinks = [...new Map(copies.map((j) => [j.source, j.url])).entries()]
+    .map(([source, url]) => `<a class="pill pill-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(source)} ↗</a>`)
+    .join("");
+  const companyLabel = job.company
+    ? escapeHtml(job.company)
+    : `<span class="subtle">${escapeHtml(capitalize(job.job_type || "Etkinlik"))}</span>`;
   return `
     <div class="card">
       <div class="card-top">
         <div>
-          <div class="company"><span class="dot ${job.verdict || ""}"></span>${escapeHtml(job.company || "Şirket yok")}
+          <div class="company"><span class="dot ${job.verdict || ""}"></span>${companyLabel}
             ${isNew(job) ? `<span class="pill new">Yeni</span>` : ""}</div>
           <div class="title">${escapeHtml(job.title)}</div>
         </div>
@@ -223,7 +273,7 @@ function card(job) {
       <div class="meta">
         ${deadlinePill(job)}
         ${job.location ? `<span class="pill" title="${escapeHtml(job.location)}">${escapeHtml(job.location)}</span>` : ""}
-        <span class="pill">${escapeHtml(job.source)}</span>
+        ${copies.length > 1 ? sourceLinks : `<span class="pill">${escapeHtml(job.source)}</span>`}
       </div>
       ${job.reason ? `<div class="reason">${escapeHtml(job.reason)}</div>` : ""}
       <div class="actions">${buttons}</div>
@@ -276,7 +326,7 @@ function render() {
   let html;
   if (activeTab === "uygun") {
     html = section("Uygun", "uygun", fit()) + section("Emin değil", "emin_degil", maybe());
-    const expired = state.jobs.filter((j) => j.status === "sonra_bak" && !isOpen(j)).length;
+    const expired = collapse(state.jobs.filter((j) => j.status === "sonra_bak" && !isOpen(j))).length;
     if (!html) html = `<div class="empty">Şu an sana uygun açık ilan yok.</div>`;
     if (expired) html += `<div class="footnote">${expired} ilanın son başvuru tarihi geçtiği için gösterilmiyor.</div>`;
   } else {
@@ -296,6 +346,7 @@ function toast(text) {
 
 async function load() {
   state = await (await fetch("/api/jobs")).json();
+  buildGroups();
   render();
 }
 
@@ -335,7 +386,7 @@ $("content").addEventListener("click", async (e) => {
   await fetch("/api/status", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: Number(btn.dataset.id), status: btn.dataset.status }),
+    body: JSON.stringify({ ids: btn.dataset.ids.split(",").map(Number), status: btn.dataset.status }),
   });
   toast(TOASTS[btn.dataset.status]);
   await load();

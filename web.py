@@ -46,13 +46,14 @@ async def jobs(request: Request):
 
 async def set_status(request: Request):
     body = await request.json()
+    ids = body.get("ids") or [body["id"]]
     conn = db.connect()
     try:
         if body.get("status") is None:
             with conn:
-                conn.execute("UPDATE jobs SET status = NULL, status_at = ? WHERE id = ?", (db.now(), body["id"]))
+                conn.executemany("UPDATE jobs SET status = NULL, status_at = ? WHERE id = ?", [(db.now(), i) for i in ids])
         else:
-            db.set_status(conn, [body["id"]], body["status"])
+            db.set_status(conn, ids, body["status"])
     except ValueError as error:
         return JSONResponse({"error": str(error)}, status_code=400)
     finally:

@@ -73,3 +73,23 @@ Zorluk: **Kolay** = API veya düz HTML · **Orta** = JavaScript ile yükleniyor,
 2. **Ucuz ayrıştırıcılar:** Savunma Kariyer API'si, Coderspace HTML, Lever (3 şirket), İş Bankası HTML. Savunma Kariyer ve Coderspace özellikle staj / program / etkinlik için değerli.
 3. **Tarayıcı gereken 6 site:** Akbank, Garanti, Softtech, Microsoft, P&G, PepsiCo.
 4. **Kalan yaklaşık 20 şirket** henüz netleşmedi; çoğu muhtemelen Youthall / Kariyer.net'te zaten çıkıyor, bu ilk sürümden sonra ilan sayısına bakılarak karar verilebilir.
+
+## İkinci tur ölçüm (19.12.2026)
+
+| Şirket | Adres | Sonuç |
+|---|---|---|
+| Roketsan | kariyer.roketsan.com.tr/jobs | **Kolay.** Düz HTML, 16 ilan (çoğu teknisyen/mühendis), robots.txt serbest |
+| Atos | jobs.atos.net/search/?locationsearch=Turkey | **Kolay.** SuccessFactors düz HTML, Türkiye'de 4 ilan |
+| TEB | tebkariyer.com → group.bnpparibas/en/careers/all-job-offers/turkey | Tarayıcıda 17 ilan; düz istek Akamai 403 (bot koruması). Sayfada e-posta alarmı var |
+| Pegasus | flypgs.com/pegasus-hava-yollari-kariyer-ise-alim-ilanlari | Düz HTML, şu an "takip etmeye devam edin" (açık ilan yok). Sayfa değişimi izlenebilir |
+| Ziraat | ziraatbank.com.tr/tr/bankamiz/insan-kaynaklari/duyurular | Tek duyuru metni (mülakat sonuçları). Sayfa değişimi izlenebilir |
+| Siemens | jobs.siemens.com (Avature) | Düz HTML iş listesi var; Türkiye filtresi bulunmalı. Youthall'dan da geliyor |
+| Sahibinden | s-kariyer.com (SuccessFactors) | Liste JavaScript ile yükleniyor → tarayıcı |
+| TurkNet | kariyer.turk.net | Liste JavaScript ile yükleniyor → tarayıcı |
+| Şişecam | careers.sisecam.com (SuccessFactors) | Düz istek 403; Youthall'dan geliyor |
+| EPAM | careers.epam.com | robots.txt /api ve ülke filtresini yasaklıyor → eklenmez |
+| Profen, Doğuş Teknoloji, OBSS, Tüpraş, Odeabank | — | Kendi listeleri yok; LinkedIn / Kariyer.net'e yönlendiriyorlar |
+| DenizBank, Argela, PIA, adesso, KoçSistem, Coca-Cola | — | İlanları Kariyer.net'te (KoçSistem, adesso, Coca-Cola ayrıca Youthall/Coderspace) |
+| AirTies | airties.com/careers | Sayfa 404; ilanları Kariyer.net'te |
+| Piworks | — | Youthall (startBIG) |
+| Mindsite | — | Kendi sitesine erişilemedi |

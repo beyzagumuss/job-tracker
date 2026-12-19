@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
@@ -9,6 +10,7 @@ PROFILE_PATH = Path(__file__).parent / "profil.md"
 BATCH_SIZE = 20
 MODEL = "sonnet"
 TIMEOUT_SECONDS = 600
+CLAUDE = shutil.which("claude") or "/usr/local/bin/claude"
 
 SCHEMA = {
     "type": "object",
@@ -78,7 +80,7 @@ def ask_model(jobs):
     )
     result = subprocess.run(
         [
-            "claude", "-p",
+            CLAUDE, "-p",
             "--output-format", "json",
             "--json-schema", json.dumps(SCHEMA),
             "--model", MODEL,

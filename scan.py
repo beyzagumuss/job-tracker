@@ -1,7 +1,7 @@
 import db
-from sources import coderspace, flowq, isbank, lever, savunma_kariyer, youthall
+from sources import coderspace, flowq, isbank, kariyernet, lever, savunma_kariyer, youthall
 
-SOURCES = [savunma_kariyer, coderspace, youthall, lever, isbank, flowq]
+SOURCES = [savunma_kariyer, coderspace, youthall, lever, isbank, flowq, kariyernet]
 
 
 def scan():
