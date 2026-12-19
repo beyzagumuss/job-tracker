@@ -4,6 +4,8 @@ from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "ilanlar.db"
 STATUSES = ("sonra_bak", "basvurdum", "ilgilenmiyorum")
+VERDICTS = ("uygun", "emin_degil", "uygun_degil")
+ADDED_COLUMNS = ("status", "status_at", "verdict", "reason")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -21,6 +23,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     shown_at TEXT,
     status TEXT,
     status_at TEXT,
+    verdict TEXT,
+    reason TEXT,
     UNIQUE (source, external_id)
 );
 
@@ -45,7 +49,7 @@ def connect(path=DB_PATH):
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)")}
-    for column in ("status", "status_at"):
+    for column in ADDED_COLUMNS:
         if column not in columns:
             conn.execute(f"ALTER TABLE jobs ADD COLUMN {column} TEXT")
     return conn
@@ -141,3 +145,22 @@ def search_jobs(conn, text, limit=20):
         (pattern, pattern, limit),
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def save_evaluations(conn, evaluations):
+    for item in evaluations:
+        if item["verdict"] not in VERDICTS:
+            raise ValueError(f"Geçersiz karar: {item['verdict']}. Geçerli kararlar: {', '.join(VERDICTS)}")
+    stamp = now()
+    with conn:
+        for item in evaluations:
+            conn.execute(
+                "UPDATE jobs SET verdict = ?, reason = ?, shown_at = COALESCE(shown_at, ?) WHERE id = ?",
+                (item["verdict"], item.get("reason"), stamp, item["id"]),
+            )
+            if item["verdict"] != "uygun_degil":
+                conn.execute(
+                    "UPDATE jobs SET status = 'sonra_bak', status_at = ? WHERE id = ? AND status IS NULL",
+                    (stamp, item["id"]),
+                )
+    return len(evaluations)

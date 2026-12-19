@@ -2,11 +2,14 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
+from pydantic import BaseModel
+
 from mcp.server import MCPServer
 
 import db
 
 Status = Literal["sonra_bak", "basvurdum", "ilgilenmiyorum"]
+Verdict = Literal["uygun", "emin_degil", "uygun_degil"]
 
 PROFILE_PATH = Path(__file__).parent / "profil.md"
 
@@ -16,8 +19,8 @@ server = MCPServer(
         "Kullanıcının iş/staj ilanı takip sistemi. Kullanıcı yeni ilanları sorduğunda "
         "get_unseen_jobs aracını çağır, dönen profile göre ilanları ✅ / ❓ / ❌ diye grupla "
         "ve profildeki özet formatına uy. Özeti gösterdikten sonra gösterdiğin bütün "
-        "ilanların (❌ dahil) id'leriyle mark_seen aracını çağır, ardından ✅ ve ❓ "
-        "ilanların id'leriyle set_status aracını 'sonra_bak' durumuyla çağır. "
+        "ilanlar (❌ dahil) için save_evaluations aracını çağır: ✅ = 'uygun', "
+        "❓ = 'emin_degil', ❌ = 'uygun_degil', gerekçe özette yazdığın tek cümle olsun. "
         "Kullanıcı bir ilana başvurduğunu, ilgilenmediğini ya da sonra bakacağını söylerse "
         "ilanı search_jobs ile bul ve set_status ile durumunu güncelle. Birden fazla ilan "
         "eşleşirse hangisi olduğunu kullanıcıya sor. Kullanıcı bakmadığı, sonra bakacağı ya da "
@@ -62,6 +65,28 @@ def get_unseen_jobs() -> dict:
         "suresi_gecmis_atlanan": len(expired),
         "son_taramalar": runs,
     }
+
+
+class Evaluation(BaseModel):
+    id: int
+    verdict: Verdict
+    reason: str
+
+
+@server.tool(
+    description=(
+        "Claude'un ilanlar hakkındaki kararını ve tek cümlelik gerekçesini kaydeder. "
+        "İlanlar gösterildi olarak işaretlenir; 'uygun' ve 'emin_degil' olanlar durumu "
+        "boşsa 'sonra_bak' durumuna alınır. Kullanıcının arayüzü bu kararları gösterir."
+    )
+)
+def save_evaluations(evaluations: list[Evaluation]) -> str:
+    conn = db.connect()
+    try:
+        saved = db.save_evaluations(conn, [e.model_dump() for e in evaluations])
+    finally:
+        conn.close()
+    return f"{saved} ilanın değerlendirmesi kaydedildi."
 
 
 def short_job(job):

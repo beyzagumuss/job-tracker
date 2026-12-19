@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İlan Takip</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --muted: #f5f5f5;
+  --muted-foreground: #737373;
+  --border: #e5e5e5;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --green: #16a34a;
+  --amber: #ea580c;
+  --red: #dc2626;
+  --radius: 0.625rem;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.container { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.subtle { color: var(--muted-foreground); font-size: 13px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border-radius: calc(var(--radius) - 2px);
+  border: 1px solid var(--border);
+  background: var(--background); color: var(--foreground);
+  font: inherit; font-size: 13px; font-weight: 500;
+  cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.btn:hover { background: var(--muted); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.btn-primary:hover { background: #262626; }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+.stat { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.stat .label { color: var(--muted-foreground); font-size: 12px; }
+.stat .value { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--muted); border-radius: var(--radius); margin-bottom: 16px; flex-wrap: wrap; }
+.tab {
+  border: 0; background: transparent; font: inherit; font-size: 13px; font-weight: 500;
+  color: var(--muted-foreground); padding: 5px 12px; border-radius: calc(var(--radius) - 3px); cursor: pointer;
+}
+.tab.active { background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+.tab .count { font-variant-numeric: tabular-nums; margin-left: 4px; color: var(--muted-foreground); }
+.hint { border: 1px dashed var(--border); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; color: var(--muted-foreground); font-size: 13px; }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.card-top { display: flex; justify-content: space-between; gap: 12px; }
+.company { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex: none; }
+.dot.uygun { background: var(--green); }
+.dot.emin_degil { background: var(--amber); }
+.title { margin-top: 2px; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+.pill { display: inline-block; border-radius: 999px; background: var(--muted); padding: 1px 8px; font-size: 11px; color: var(--muted-foreground); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pill.red { background: #fef2f2; color: var(--red); }
+.pill.amber { background: #fff7ed; color: var(--amber); }
+.reason { margin-top: 8px; color: var(--muted-foreground); font-size: 13px; }
+.actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.empty { text-align: center; padding: 48px 0; color: var(--muted-foreground); }
+.toast {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: var(--primary); color: var(--primary-foreground);
+  padding: 10px 16px; border-radius: var(--radius); font-size: 13px;
+  opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+.toast.show { opacity: 1; }
+@media (max-width: 600px) { .stats { grid-template-columns: 1fr 1fr; } header { flex-direction: column; } }
+.progress { height: 4px; background: var(--muted); border-radius: 999px; overflow: hidden; margin-top: 8px; width: 260px; max-width: 100%; }
+.progress > div { height: 100%; background: var(--primary); transition: width 0.3s; }
+.stats { grid-template-columns: repeat(4, 1fr); }
+.nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.nav .tabs { margin-bottom: 0; }
+.archive { display: flex; gap: 4px; }
+.link { border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted-foreground); cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.link:hover { background: var(--muted); color: var(--foreground); }
+.link.active { color: var(--foreground); background: var(--muted); }
+.section { margin-bottom: 24px; }
+.section-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.section-head .count { color: var(--muted-foreground); font-weight: 500; font-variant-numeric: tabular-nums; }
+.pill.new { background: var(--primary); color: var(--primary-foreground); }
+.footnote { color: var(--muted-foreground); font-size: 12px; margin-top: 4px; }
+.error { color: var(--red); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>İlan Takip</h1>
+      <div class="subtle" id="status">Yükleniyor…</div>
+      <div class="progress" id="progress" hidden><div id="progress-bar" style="width:0%"></div></div>
+    </div>
+    <button class="btn btn-primary" id="refresh-btn">Yenile</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Uygun</div><div class="value" id="stat-fit">–</div></div>
+    <div class="stat"><div class="label">Emin değil</div><div class="value" id="stat-maybe">–</div></div>
+    <div class="stat"><div class="label">Bu hafta son gün</div><div class="value" id="stat-soon">–</div></div>
+    <div class="stat"><div class="label">Başvurdum</div><div class="value" id="stat-applied">–</div></div>
+  </div>
+
+  <div class="nav">
+    <div class="tabs" id="tabs"></div>
+    <div class="archive" id="archive"></div>
+  </div>
+  <div id="content"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const MAIN_TABS = [
+  { key: "uygun", label: "Sana uygun" },
+  { key: "basvurdum", label: "Başvurdum" },
+];
+const ARCHIVE_TABS = [
+  { key: "elenen", label: "Elenen" },
+  { key: "ilgilenmiyorum", label: "İlgilenmiyorum" },
+];
+const ACTIONS = {
+  uygun: [["basvurdum", "Başvurdum"], ["ilgilenmiyorum", "İlgilenmiyorum"]],
+  basvurdum: [["sonra_bak", "Geri al"]],
+  elenen: [["sonra_bak", "Listeye al"]],
+  ilgilenmiyorum: [["sonra_bak", "Geri al"]],
+};
+const TOASTS = { basvurdum: "Başvurdum olarak işaretlendi", ilgilenmiyorum: "Listeden çıkarıldı", sonra_bak: "Listeye alındı" };
+const STALE_HOURS = 24;
+const VISIT_KEY = "ilan-takip-last-visit";
+const previousVisit = localStorage.getItem(VISIT_KEY);
+localStorage.setItem(VISIT_KEY, new Date().toISOString().slice(0, 19));
+
+let state = { jobs: [], today: "", last_scan: null, runs: [], progress: { phase: "idle" } };
+let activeTab = "uygun";
+let pollTimer = null;
+
+const $ = (id) => document.getElementById(id);
+
+function daysLeft(deadline) {
+  if (!deadline) return null;
+  return Math.round((new Date(deadline) - new Date(state.today)) / 86400000);
+}
+const isOpen = (j) => { const d = daysLeft(j.deadline); return d === null || d >= 0; };
+const byDeadline = (a, b) => {
+  if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline);
+  if (a.deadline) return -1;
+  if (b.deadline) return 1;
+  return (b.first_seen_at || "").localeCompare(a.first_seen_at || "");
+};
+
+const listed = () => state.jobs.filter((j) => j.status === "sonra_bak" && isOpen(j));
+const fit = () => listed().filter((j) => j.verdict === "uygun");
+const maybe = () => listed().filter((j) => j.verdict !== "uygun");
+const pending = () => state.jobs.filter((j) => !j.verdict && !j.status && isOpen(j));
+
+function tabJobs(key) {
+  if (key === "uygun") return listed();
+  if (key === "elenen") return state.jobs.filter((j) => j.verdict === "uygun_degil" && !j.status);
+  return state.jobs.filter((j) => j.status === key);
+}
+
+function relativeTime(iso) {
+  if (!iso) return "hiç yapılmadı";
+  const minutes = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (minutes < 1) return "az önce";
+  if (minutes < 60) return `${minutes} dakika önce`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} saat önce`;
+  return `${Math.round(hours / 24)} gün önce`;
+}
+
+const formatDate = (iso) => new Date(iso).toLocaleDateString("tr-TR", { day: "numeric", month: "short" });
+
+function deadlinePill(job) {
+  const left = daysLeft(job.deadline);
+  if (left === null) return `<span class="pill">Son tarih yok</span>`;
+  if (left < 0) return `<span class="pill">Süresi geçti · ${formatDate(job.deadline)}</span>`;
+  const cls = left <= 7 ? "red" : left <= 14 ? "amber" : "";
+  const text = left === 0 ? "Bugün son gün" : `${left} gün kaldı`;
+  return `<span class="pill ${cls}">${text} · ${formatDate(job.deadline)}</span>`;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement("div");
+  div.textContent = text ?? "";
+  return div.innerHTML;
+}
+
+function isNew(job) {
+  return previousVisit && job.first_seen_at > previousVisit;
+}
+
+function card(job) {
+  const buttons = ACTIONS[activeTab]
+    .map(([status, label]) => `<button class="btn btn-sm" data-id="${job.id}" data-status="${status}">${label}</button>`)
+    .join("");
+  return `
+    <div class="card">
+      <div class="card-top">
+        <div>
+          <div class="company"><span class="dot ${job.verdict || ""}"></span>${escapeHtml(job.company || "Şirket yok")}
+            ${isNew(job) ? `<span class="pill new">Yeni</span>` : ""}</div>
+          <div class="title">${escapeHtml(job.title)}</div>
+        </div>
+        <a class="btn btn-sm" href="${escapeHtml(job.url)}" target="_blank" rel="noopener">İlana git ↗</a>
+      </div>
+      <div class="meta">
+        ${deadlinePill(job)}
+        ${job.location ? `<span class="pill" title="${escapeHtml(job.location)}">${escapeHtml(job.location)}</span>` : ""}
+        <span class="pill">${escapeHtml(job.source)}</span>
+      </div>
+      ${job.reason ? `<div class="reason">${escapeHtml(job.reason)}</div>` : ""}
+      <div class="actions">${buttons}</div>
+    </div>`;
+}
+
+function section(title, dotClass, jobs) {
+  if (!jobs.length) return "";
+  return `<div class="section">
+    <div class="section-head"><span class="dot ${dotClass}"></span>${title}<span class="count">${jobs.length}</span></div>
+    <div class="list">${[...jobs].sort(byDeadline).map(card).join("")}</div>
+  </div>`;
+}
+
+function renderStatus() {
+  const p = state.progress;
+  const bar = $("progress");
+  const busy = p.phase !== "idle";
+  $("refresh-btn").disabled = busy;
+  $("refresh-btn").textContent = busy ? "Güncelleniyor…" : "Yenile";
+  bar.hidden = !busy;
+  if (p.phase === "scan" || p.phase === "starting") {
+    $("status").textContent = "Siteler taranıyor…";
+    $("progress-bar").style.width = "15%";
+  } else if (p.phase === "evaluate") {
+    $("status").textContent = p.total ? `İlanlar değerlendiriliyor… ${p.done} / ${p.total}` : "İlanlar değerlendiriliyor…";
+    $("progress-bar").style.width = p.total ? `${15 + (85 * p.done) / p.total}%` : "15%";
+  } else {
+    const waiting = pending().length;
+    let text = `Son güncelleme: ${relativeTime(state.last_scan)}`;
+    if (waiting) text += ` · ${waiting} ilan değerlendirme bekliyor`;
+    $("status").innerHTML = escapeHtml(text) + (p.error ? ` · <span class="error">${escapeHtml(p.error)}</span>` : "");
+  }
+}
+
+function render() {
+  renderStatus();
+  $("stat-fit").textContent = fit().length;
+  $("stat-maybe").textContent = maybe().length;
+  $("stat-soon").textContent = listed().filter((j) => { const d = daysLeft(j.deadline); return d !== null && d <= 7; }).length;
+  $("stat-applied").textContent = tabJobs("basvurdum").length;
+
+  $("tabs").innerHTML = MAIN_TABS.map((t) =>
+    `<button class="tab ${t.key === activeTab ? "active" : ""}" data-tab="${t.key}">${t.label}<span class="count">${tabJobs(t.key).length}</span></button>`
+  ).join("");
+  $("archive").innerHTML = ARCHIVE_TABS.map((t) =>
+    `<button class="link ${t.key === activeTab ? "active" : ""}" data-tab="${t.key}">${t.label} ${tabJobs(t.key).length}</button>`
+  ).join("");
+
+  let html;
+  if (activeTab === "uygun") {
+    html = section("Uygun", "uygun", fit()) + section("Emin değil", "emin_degil", maybe());
+    const expired = state.jobs.filter((j) => j.status === "sonra_bak" && !isOpen(j)).length;
+    if (!html) html = `<div class="empty">Şu an sana uygun açık ilan yok.</div>`;
+    if (expired) html += `<div class="footnote">${expired} ilanın son başvuru tarihi geçtiği için gösterilmiyor.</div>`;
+  } else {
+    const jobs = tabJobs(activeTab).sort(byDeadline);
+    html = jobs.length ? `<div class="list">${jobs.map(card).join("")}</div>` : `<div class="empty">Burada ilan yok.</div>`;
+  }
+  $("content").innerHTML = html;
+}
+
+function toast(text) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+async function load() {
+  state = await (await fetch("/api/jobs")).json();
+  render();
+}
+
+function poll() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(async () => {
+    await load();
+    if (state.progress.phase === "idle") {
+      clearInterval(pollTimer);
+      const added = state.progress.added;
+      toast(added === null ? "Değerlendirme bitti" : `Güncellendi: ${added} yeni ilan`);
+    }
+  }, 2500);
+}
+
+async function refresh(withScan) {
+  const res = await fetch("/api/refresh", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scan: withScan }),
+  });
+  if (!res.ok) { toast((await res.json()).error); return; }
+  await load();
+  poll();
+}
+
+document.querySelector(".nav").addEventListener("click", (e) => {
+  const tab = e.target.closest("[data-tab]");
+  if (!tab) return;
+  activeTab = tab.dataset.tab;
+  render();
+});
+
+$("content").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-status]");
+  if (!btn) return;
+  await fetch("/api/status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: Number(btn.dataset.id), status: btn.dataset.status }),
+  });
+  toast(TOASTS[btn.dataset.status]);
+  await load();
+});
+
+$("refresh-btn").addEventListener("click", () => refresh(true));
+
+load().then(() => {
+  if (state.progress.phase !== "idle") return poll();
+  const stale = !state.last_scan || (Date.now() - new Date(state.last_scan)) / 3600000 > STALE_HOURS;
+  if (stale) refresh(true);
+  else if (pending().length) refresh(false);
+});
+</script>
+</body>
+</html>
