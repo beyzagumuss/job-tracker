@@ -1,4 +1,5 @@
 import socket
+import sqlite3
 import threading
 import webbrowser
 from datetime import date
@@ -16,7 +17,7 @@ import scan
 
 PAGE = Path(__file__).parent / "web" / "index.html"
 JOB_FIELDS = ("id", "source", "title", "company", "job_type", "location", "url",
-              "deadline", "first_seen_at", "status", "status_at", "verdict", "reason")
+              "deadline", "first_seen_at", "status", "status_at", "verdict", "reason", "removed_at")
 job_lock = threading.Lock()
 progress = {"phase": "idle", "done": 0, "total": 0, "error": None, "added": None}
 
@@ -46,7 +47,9 @@ async def jobs(request: Request):
 
 async def set_status(request: Request):
     body = await request.json()
-    ids = body.get("ids") or [body["id"]]
+    ids = body.get("ids") or ([body["id"]] if "id" in body else [])
+    if not ids:
+        return JSONResponse({"error": "İlan seçilmedi."}, status_code=400)
     conn = db.connect()
     try:
         if body.get("status") is None:
@@ -54,7 +57,7 @@ async def set_status(request: Request):
                 conn.executemany("UPDATE jobs SET status = NULL, status_at = ? WHERE id = ?", [(db.now(), i) for i in ids])
         else:
             db.set_status(conn, ids, body["status"])
-    except ValueError as error:
+    except (ValueError, sqlite3.Error) as error:
         return JSONResponse({"error": str(error)}, status_code=400)
     finally:
         conn.close()

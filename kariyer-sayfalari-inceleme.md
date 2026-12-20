@@ -93,3 +93,26 @@ Zorluk: **Kolay** = API veya düz HTML · **Orta** = JavaScript ile yükleniyor,
 | AirTies | airties.com/careers | Sayfa 404; ilanları Kariyer.net'te |
 | Piworks | — | Youthall (startBIG) |
 | Mindsite | — | Kendi sitesine erişilemedi |
+
+## Tarayıcı turu (20.12.2026)
+
+Playwright ve Chromium ile denendi. Sonuç: eklenebilen iki sitenin ikisi de tarayıcısız çalışıyor.
+
+| Şirket | Sonuç |
+|---|---|
+| Akbank | Eklendi (`sources/akbank.py`). Sayfanın kullandığı ilan listesi ve ayrıntı servisi doğrudan okunuyor, 27 ilan, son başvuru tarihli. Programlar ayrı sitede (akbankgenclikakademisi.com), bakılmadı. |
+| Sahibinden | Eklendi (`sources/sahibinden.py`). s-kariyer.com düz HTML, 12 ilan. |
+| Garanti BBVA | Eklenmedi: robots.txt arama motorları dışındaki tüm erişimi yasaklıyor. |
+| Softtech | Eklenmedi: robots.txt `Disallow: /`. |
+| Microsoft | Eklenmedi: robots.txt `Disallow: /`; Türkiye'de açık ilan da yok. |
+| PepsiCo | Eklenmedi: sayfa tarayıcıda da yüklenmedi (zaman aşımı). |
+| TurkNet | Şu an açık ilan yok ("Aktif iş ilanı bulunamadı"); ilan yapısı görülemediği için okuyucu yazılmadı. Sayfa tarayıcısız açılıyor. |
+| Siemens | Eski portal kapanmış, yeni portal bulunmalı. Youthall'dan geliyor. |
+
+## Program ve etkinlik turu (20.12.2026)
+
+| Kaynak | Durum |
+|---|---|
+| Youthall Etkinlikler (`/tr/etkinlikler/tumu`) | Eklendi (`youthall_etkinlik`): zirveler, kariyer günleri, akademiler, yarışmalar |
+| Youthall Yetenek Programları | Ayrı kaynak gerekmedi: program sayfası rehber; başvuru açılınca ilan sayfasına yönlendiriyor, o ilan da İş İlanları listesine düşüyor |
+| Turkcell (kariyerim.turkcell.com.tr) | Program sayfaları eklendi (`turkcell`: Genç Yetenek, Talent Camp, GNÇYTNK Staj). Açık pozisyon tablosu `/_layouts/` altından geliyor, robots.txt yasaklıyor, okunmuyor |

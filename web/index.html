@@ -18,6 +18,10 @@
   --green: #16a34a;
   --amber: #ea580c;
   --red: #dc2626;
+  --c-staj: #2563eb; --c-staj-bg: #eff6ff;
+  --c-program: #7c3aed; --c-program-bg: #f5f3ff;
+  --c-etkinlik: #0d9488; --c-etkinlik-bg: #f0fdfa;
+  --c-is: #475569; --c-is-bg: #f1f5f9;
   --radius: 0.625rem;
 }
 * { box-sizing: border-box; }
@@ -99,6 +103,40 @@ h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
 .pill-link:hover { background: var(--muted); }
 .footnote { color: var(--muted-foreground); font-size: 12px; margin-top: 4px; }
 .error { color: var(--red); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+.chip { border: 1px solid var(--border); background: var(--background); border-radius: 999px; padding: 3px 10px; font: inherit; font-size: 12px; color: var(--muted-foreground); cursor: pointer; }
+.chip:hover { color: var(--foreground); }
+.chip.active { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.chip .count { margin-left: 4px; font-variant-numeric: tabular-nums; opacity: 0.8; }
+.dot.gecti { background: var(--amber); }
+.dot.kaldirildi { background: var(--muted-foreground); }
+.card.cat-staj { border-left: 3px solid var(--c-staj); }
+.card.cat-program { border-left: 3px solid var(--c-program); }
+.card.cat-etkinlik { border-left: 3px solid var(--c-etkinlik); }
+.card.cat-is { border-left: 3px solid var(--c-is); }
+.pill.cat-staj { background: var(--c-staj-bg); color: var(--c-staj); font-weight: 600; }
+.pill.cat-program { background: var(--c-program-bg); color: var(--c-program); font-weight: 600; }
+.pill.cat-etkinlik { background: var(--c-etkinlik-bg); color: var(--c-etkinlik); font-weight: 600; }
+.pill.cat-is { background: var(--c-is-bg); color: var(--c-is); font-weight: 600; }
+.square { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.square.cat-staj { background: var(--c-staj); }
+.square.cat-program { background: var(--c-program); }
+.square.cat-etkinlik { background: var(--c-etkinlik); }
+.square.cat-is { background: var(--c-is); }
+.chip .square { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.sources-panel { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; }
+.sources-panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
+.sources-panel h2:not(:first-child) { margin-top: 16px; }
+.source-row { display: grid; grid-template-columns: 200px 1fr auto; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; align-items: baseline; }
+.source-row:first-of-type { border-top: 0; }
+.source-row a { color: var(--foreground); }
+.source-row .what { color: var(--muted-foreground); }
+.source-row .state { font-variant-numeric: tabular-nums; color: var(--muted-foreground); white-space: nowrap; }
+.source-row .state.bad { color: var(--red); }
+.not-tracked { font-size: 13px; color: var(--muted-foreground); margin: 0; padding-left: 18px; }
+@media (max-width: 600px) { .source-row { grid-template-columns: 1fr; gap: 2px; } }
+.archive-intro { color: var(--muted-foreground); font-size: 13px; margin: -6px 0 12px; }
 </style>
 </head>
 <body>
@@ -109,8 +147,12 @@ h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
       <div class="subtle" id="status">Yükleniyor…</div>
       <div class="progress" id="progress" hidden><div id="progress-bar" style="width:0%"></div></div>
     </div>
-    <button class="btn btn-primary" id="refresh-btn">Yenile</button>
+    <div class="header-actions">
+      <button class="btn" id="sources-btn">Takip edilen siteler</button>
+      <button class="btn btn-primary" id="refresh-btn">Yenile</button>
+    </div>
   </header>
+  <div class="sources-panel" id="sources-panel" hidden></div>
 
   <div class="stats">
     <div class="stat"><div class="label">Uygun</div><div class="value" id="stat-fit">–</div></div>
@@ -136,6 +178,45 @@ const ARCHIVE_TABS = [
   { key: "elenen", label: "Elenen" },
   { key: "ilgilenmiyorum", label: "İlgilenmiyorum" },
 ];
+const CATEGORIES = [
+  { key: "staj", label: "Staj", section: "Staj ilanları" },
+  { key: "program", label: "Eğitim programı", section: "Eğitim ve yetenek programları" },
+  { key: "etkinlik", label: "Etkinlik", section: "Etkinlikler" },
+  { key: "is", label: "İş", section: "İş ilanları" },
+];
+const SOURCE_INFO = [
+  { key: "youthall", group: "Platformlar", name: "Youthall · İş ilanları", url: "https://www.youthall.com/tr/is-ilanlari/", what: "Staj, yeni mezun, MT ve açılan yetenek programları" },
+  { key: "youthall_etkinlik", group: "Platformlar", name: "Youthall · Etkinlikler", url: "https://www.youthall.com/tr/etkinlikler/tumu", what: "Zirve, akademi, kariyer günü, yarışma" },
+  { key: "coderspace", group: "Platformlar", name: "Coderspace", url: "https://coderspace.io/etkinlikler", what: "Bootcamp, kariyer günleri, yetenek programları" },
+  { key: "savunma_kariyer", group: "Platformlar", name: "Savunma Kariyer", url: "https://savunmakariyer.com/ilanlar", what: "ASELSAN, HAVELSAN, TUSAŞ, STM ve diğer savunma şirketleri" },
+  { key: "kariyernet", group: "Platformlar", name: "Kariyer.net", url: "https://www.kariyer.net", what: "Gmail'e gelen iş alarmı e-postaları (stajyer, yeni mezun, genç yetenek, bilgisayar mühendisi)" },
+  { key: "akbank", group: "Şirket siteleri", name: "Akbank", url: "https://kariyer.akbank.com", what: "Kendi kariyer sitesi" },
+  { key: "isbank", group: "Şirket siteleri", name: "İş Bankası", url: "https://ik.isbank.com.tr/is-ilanlari-listesi", what: "Kendi kariyer sitesi" },
+  { key: "turkcell", group: "Şirket siteleri", name: "Turkcell", url: "https://kariyerim.turkcell.com.tr/genc-yetenek", what: "GNÇYTNK, Talent Camp, GNÇYTNK Staj sayfaları" },
+  { key: "lever", group: "Şirket siteleri", name: "Trendyol, Insider One, Commencis", url: "https://jobs.lever.co/trendyol", what: "Şirketlerin kendi kariyer sayfaları" },
+  { key: "roketsan", group: "Şirket siteleri", name: "Roketsan", url: "https://kariyer.roketsan.com.tr/jobs", what: "Kendi kariyer sitesi" },
+  { key: "sahibinden", group: "Şirket siteleri", name: "sahibinden.com", url: "https://s-kariyer.com", what: "Kendi kariyer sitesi" },
+  { key: "atos", group: "Şirket siteleri", name: "Atos", url: "https://jobs.atos.net/search/?q=&locationsearch=Turkey", what: "Türkiye ilanları" },
+  { key: "flowq", group: "Şirket siteleri", name: "Multinet", url: "https://jobs.flowq.com", what: "Kendi kariyer sitesi" },
+];
+const NOT_TRACKED = [
+  "Garanti BBVA, Softtech, Microsoft: siteleri otomatik okumaya izin vermiyor. İlanları Kariyer.net ve Youthall'dan gelebilir.",
+  "TEB, PepsiCo, Şişecam: siteleri bot koruması nedeniyle açılmıyor.",
+  "Yapı Kredi, DenizBank, QNB, Hepsiburada, Odeabank ve diğerleri: kendi ilan listeleri yok, Kariyer.net / Youthall üzerinden geliyor.",
+  "LinkedIn: kendin bakıyorsun.",
+];
+const ARCHIVE_GROUPS = [
+  { key: "gecti", label: "Tarihi geçti", intro: "Son başvuru tarihi geçmiş ilanlar. \"Listendeydi\" yazanları sana uygun bulmuştuk ama başvurmadan süresi doldu." },
+  { key: "kaldirildi", label: "Siteden kaldırıldı", intro: "Şirket ilanı yayından kaldırmış, linki artık açılmıyor." },
+  { key: "uygun_degil", label: "Sana uygun değil", intro: "Değerlendirmede profiline uymadığı için elenenler. Gerekçe her kartta yazıyor." },
+];
+const CATEGORY_RULES = [
+  ["etkinlik", /zirve|summit|kariyer gün|career days?|networking|yarışma|ideathon|hackathon|datathon|teknik gezi|meet ?up|meet&connect|webinar|brandstorm|night|konferans|conference|hiring day/],
+  ["program", /camp|kamp|akademi|academy|bootcamp|\bmt\b|management trainee|genç yetenek|talent|yetenek programı|fellowship|eğitim|gncytnk|gnçytnk|yetiştirme|okulu|aday çalışan/],
+  ["staj", /staj|intern/],
+  ["etkinlik", /etkinlik/],
+  ["program", /program/],
+];
 const ACTIONS = {
   uygun: [["basvurdum", "Başvurdum"], ["ilgilenmiyorum", "İlgilenmiyorum"]],
   basvurdum: [["sonra_bak", "Geri al"]],
@@ -150,6 +231,8 @@ localStorage.setItem(VISIT_KEY, new Date().toISOString().slice(0, 19));
 
 let state = { jobs: [], today: "", last_scan: null, runs: [], progress: { phase: "idle" } };
 let activeTab = "uygun";
+let activeCategory = "hepsi";
+let activeArchive = null;
 let pollTimer = null;
 
 const $ = (id) => document.getElementById(id);
@@ -159,6 +242,7 @@ function daysLeft(deadline) {
   return Math.round((new Date(deadline) - new Date(state.today)) / 86400000);
 }
 const isOpen = (j) => { const d = daysLeft(j.deadline); return d === null || d >= 0; };
+const isLive = (j) => !j.removed_at;
 const byDeadline = (a, b) => {
   if (a.deadline && b.deadline) return a.deadline.localeCompare(b.deadline);
   if (a.deadline) return -1;
@@ -166,14 +250,14 @@ const byDeadline = (a, b) => {
   return (b.first_seen_at || "").localeCompare(a.first_seen_at || "");
 };
 
-const listed = () => state.jobs.filter((j) => j.status === "sonra_bak" && isOpen(j));
+const listed = () => state.jobs.filter((j) => j.status === "sonra_bak" && isOpen(j) && isLive(j));
 const fit = () => collapse(listed()).filter((j) => j.verdict === "uygun");
 const maybe = () => collapse(listed()).filter((j) => j.verdict !== "uygun");
-const pending = () => state.jobs.filter((j) => !j.verdict && !j.status && isOpen(j));
+const pending = () => state.jobs.filter((j) => !j.verdict && !j.status && isOpen(j) && isLive(j));
 
 function rawTabJobs(key) {
   if (key === "uygun") return listed();
-  if (key === "elenen") return state.jobs.filter((j) => j.verdict === "uygun_degil" && !j.status);
+  if (key === "elenen") return state.jobs.filter((j) => irrelevantJob(j) || expiredJob(j) || removedJob(j));
   return state.jobs.filter((j) => j.status === key);
 }
 
@@ -211,6 +295,38 @@ function collapse(jobs) {
 }
 
 const tabJobs = (key) => collapse(rawTabJobs(key));
+
+function categoryOf(job) {
+  const lower = (text) => `${(text || "").toLocaleLowerCase("tr")} ${(text || "").toLowerCase()}`;
+  const title = lower(job.title);
+  const type = lower(job.job_type);
+  for (const text of [title, type]) for (const [key, rule] of CATEGORY_RULES) if (rule.test(text)) return key;
+  return "is";
+}
+
+const inCategory = (jobs) => activeCategory === "hepsi" ? jobs : jobs.filter((j) => categoryOf(j) === activeCategory);
+
+const wasRelevant = (j) => j.status === "sonra_bak" || (!j.status && (j.verdict === "uygun" || j.verdict === "emin_degil"));
+const untouched = (j) => j.status !== "basvurdum" && j.status !== "ilgilenmiyorum";
+const expiredJob = (j) => !isOpen(j) && untouched(j);
+const removedJob = (j) => !isLive(j) && isOpen(j) && untouched(j) && j.verdict !== "uygun_degil" && !groupOf(j).some(isLive);
+const irrelevantJob = (j) => j.verdict === "uygun_degil" && !j.status && isOpen(j) && isLive(j);
+
+function archiveGroups() {
+  return {
+    gecti: collapse(state.jobs.filter(expiredJob)),
+    kaldirildi: collapse(state.jobs.filter(removedJob)),
+    uygun_degil: collapse(state.jobs.filter(irrelevantJob)),
+  };
+}
+
+function categoryChips(jobs) {
+  const counts = Object.fromEntries(CATEGORIES.map((c) => [c.key, 0]));
+  for (const job of jobs) counts[categoryOf(job)]++;
+  const chip = (key, label, n) =>
+    `<button class="chip ${activeCategory === key ? "active" : ""}" data-category="${key}">${key === "hepsi" ? "" : `<span class="square cat-${key}"></span>`}${label}<span class="count">${n}</span></button>`;
+  return `<div class="chips">${chip("hepsi", "Hepsi", jobs.length)}${CATEGORIES.filter((c) => counts[c.key]).map((c) => chip(c.key, c.label, counts[c.key])).join("")}</div>`;
+}
 const groupOf = (job) => groups.get(groupKey(job)) || [job];
 
 function relativeTime(iso) {
@@ -250,43 +366,52 @@ function isNew(job) {
 
 function card(job) {
   const copies = groupOf(job);
+  const live = copies.filter(isLive);
+  const main = live.find((j) => j.deadline) || live[0] || job;
   const ids = copies.map((j) => j.id).join(",");
-  const buttons = ACTIONS[activeTab]
+  const frozen = activeTab === "elenen" && activeArchive !== "uygun_degil";
+  const buttons = frozen ? "" : ACTIONS[activeTab]
     .map(([status, label]) => `<button class="btn btn-sm" data-ids="${ids}" data-status="${status}">${label}</button>`)
     .join("");
-  const sourceLinks = [...new Map(copies.map((j) => [j.source, j.url])).entries()]
+  const sourceLinks = [...new Map(live.map((j) => [j.source, j.url])).entries()]
     .map(([source, url]) => `<a class="pill pill-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">${escapeHtml(source)} ↗</a>`)
     .join("");
   const companyLabel = job.company
     ? escapeHtml(job.company)
     : `<span class="subtle">${escapeHtml(capitalize(job.job_type || "Etkinlik"))}</span>`;
   return `
-    <div class="card">
+    <div class="card cat-${categoryOf(job)}">
       <div class="card-top">
         <div>
           <div class="company"><span class="dot ${job.verdict || ""}"></span>${companyLabel}
             ${isNew(job) ? `<span class="pill new">Yeni</span>` : ""}</div>
           <div class="title">${escapeHtml(job.title)}</div>
         </div>
-        <a class="btn btn-sm" href="${escapeHtml(job.url)}" target="_blank" rel="noopener">İlana git ↗</a>
+        ${live.length ? `<a class="btn btn-sm" href="${escapeHtml(main.url)}" target="_blank" rel="noopener">İlana git ↗</a>` : `<span class="pill">Siteden kaldırıldı</span>`}
       </div>
       <div class="meta">
+        <span class="pill cat-${categoryOf(job)}">${CATEGORIES.find((c) => c.key === categoryOf(job)).label}</span>
+        ${job.verdict === "emin_degil" && activeTab === "uygun" ? `<span class="pill amber">Emin değil</span>` : ""}
+        ${activeTab === "elenen" && activeArchive === "gecti" && wasRelevant(job) ? `<span class="pill red">Listendeydi</span>` : ""}
         ${deadlinePill(job)}
         ${job.location ? `<span class="pill" title="${escapeHtml(job.location)}">${escapeHtml(job.location)}</span>` : ""}
-        ${copies.length > 1 ? sourceLinks : `<span class="pill">${escapeHtml(job.source)}</span>`}
+        ${live.length > 1 ? sourceLinks : `<span class="pill">${escapeHtml(main.source)}</span>`}
       </div>
       ${job.reason ? `<div class="reason">${escapeHtml(job.reason)}</div>` : ""}
-      <div class="actions">${buttons}</div>
+      ${buttons ? `<div class="actions">${buttons}</div>` : ""}
     </div>`;
 }
 
-function section(title, dotClass, jobs) {
+function section(title, markClass, jobs, sorter = byDeadline) {
   if (!jobs.length) return "";
   return `<div class="section">
-    <div class="section-head"><span class="dot ${dotClass}"></span>${title}<span class="count">${jobs.length}</span></div>
-    <div class="list">${[...jobs].sort(byDeadline).map(card).join("")}</div>
+    <div class="section-head"><span class="${markClass}"></span>${title}<span class="count">${jobs.length}</span></div>
+    <div class="list">${[...jobs].sort(sorter).map(card).join("")}</div>
   </div>`;
 }
+
+const byVerdictThenDeadline = (a, b) => (a.verdict === "uygun" ? 0 : 1) - (b.verdict === "uygun" ? 0 : 1) || byDeadline(a, b);
+const byDeadlineDesc = (a, b) => (b.deadline || "").localeCompare(a.deadline || "");
 
 function renderStatus() {
   const p = state.progress;
@@ -311,6 +436,8 @@ function renderStatus() {
 
 function render() {
   renderStatus();
+  $("sources-btn").textContent = `Takip edilen siteler (${SOURCE_INFO.length})`;
+  if (!$("sources-panel").hidden) renderSources();
   $("stat-fit").textContent = fit().length;
   $("stat-maybe").textContent = maybe().length;
   $("stat-soon").textContent = listed().filter((j) => { const d = daysLeft(j.deadline); return d !== null && d <= 7; }).length;
@@ -325,15 +452,51 @@ function render() {
 
   let html;
   if (activeTab === "uygun") {
-    html = section("Uygun", "uygun", fit()) + section("Emin değil", "emin_degil", maybe());
-    const expired = collapse(state.jobs.filter((j) => j.status === "sonra_bak" && !isOpen(j))).length;
-    if (!html) html = `<div class="empty">Şu an sana uygun açık ilan yok.</div>`;
-    if (expired) html += `<div class="footnote">${expired} ilanın son başvuru tarihi geçtiği için gösterilmiyor.</div>`;
+    const all = [...fit(), ...maybe()];
+    const shown = inCategory(all);
+    html = CATEGORIES.map((c) => section(c.section, `square cat-${c.key}`, shown.filter((j) => categoryOf(j) === c.key), byVerdictThenDeadline)).join("");
+    if (!html) html = `<div class="empty">${all.length ? "Bu kategoride ilan yok." : "Şu an sana uygun açık ilan yok."}</div>`;
+    html = (all.length ? categoryChips(all) : "") + html;
+    const { gecti, kaldirildi } = archiveGroups();
+    const missedCount = gecti.filter(wasRelevant).length;
+    const notes = [];
+    if (missedCount) notes.push(`${missedCount} uygun ilanın son başvuru tarihi geçti`);
+    if (kaldirildi.length) notes.push(`${kaldirildi.length} ilan siteden kaldırıldı`);
+    if (notes.length) html += `<div class="footnote">${notes.join(" · ")}. Elenen bölümünde görebilirsin.</div>`;
+  } else if (activeTab === "elenen") {
+    const groups = archiveGroups();
+    if (!activeArchive || !groups[activeArchive].length) activeArchive = (ARCHIVE_GROUPS.find((g) => groups[g.key].length) || ARCHIVE_GROUPS[0]).key;
+    const current = ARCHIVE_GROUPS.find((g) => g.key === activeArchive);
+    const chips = ARCHIVE_GROUPS.map((g) =>
+      `<button class="chip ${g.key === activeArchive ? "active" : ""}" data-archive="${g.key}">${g.label}<span class="count">${groups[g.key].length}</span></button>`).join("");
+    const jobs = groups[activeArchive];
+    const sorter = activeArchive === "gecti" ? byDeadlineDesc : byDeadline;
+    html = `<div class="chips">${chips}</div><div class="archive-intro">${current.intro}</div>`
+      + (jobs.length ? `<div class="list">${[...jobs].sort(sorter).map(card).join("")}</div>` : `<div class="empty">Burada ilan yok.</div>`);
   } else {
     const jobs = tabJobs(activeTab).sort(byDeadline);
     html = jobs.length ? `<div class="list">${jobs.map(card).join("")}</div>` : `<div class="empty">Burada ilan yok.</div>`;
   }
   $("content").innerHTML = html;
+}
+
+function renderSources() {
+  const runs = Object.fromEntries((state.runs || []).map((r) => [r.source, r]));
+  const open = (key) => state.jobs.filter((j) => j.source === key && isLive(j) && isOpen(j)).length;
+  const row = (info) => {
+    const run = runs[info.key];
+    const stateText = !run ? "henüz taranmadı"
+      : run.ok ? `${open(info.key)} açık ilan · ${relativeTime(run.ran_at)}`
+      : `hata · ${relativeTime(run.ran_at)}`;
+    return `<div class="source-row">
+      <a href="${info.url}" target="_blank" rel="noopener">${escapeHtml(info.name)} ↗</a>
+      <span class="what">${escapeHtml(info.what)}</span>
+      <span class="state ${run && !run.ok ? "bad" : ""}" ${run && run.error ? `title="${escapeHtml(run.error)}"` : ""}>${stateText}</span>
+    </div>`;
+  };
+  const groups = [...new Set(SOURCE_INFO.map((s) => s.group))];
+  $("sources-panel").innerHTML = groups.map((g) => `<h2>${g}</h2>${SOURCE_INFO.filter((s) => s.group === g).map(row).join("")}`).join("")
+    + `<h2>Takip edilemeyenler</h2><ul class="not-tracked">${NOT_TRACKED.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`;
 }
 
 function toast(text) {
@@ -377,22 +540,42 @@ document.querySelector(".nav").addEventListener("click", (e) => {
   const tab = e.target.closest("[data-tab]");
   if (!tab) return;
   activeTab = tab.dataset.tab;
+  activeCategory = "hepsi";
   render();
 });
 
 $("content").addEventListener("click", async (e) => {
+  const chip = e.target.closest("[data-category]");
+  if (chip) { activeCategory = chip.dataset.category; render(); return; }
+  const archiveChip = e.target.closest("[data-archive]");
+  if (archiveChip) { activeArchive = archiveChip.dataset.archive; render(); return; }
   const btn = e.target.closest("[data-status]");
   if (!btn) return;
-  await fetch("/api/status", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ids: btn.dataset.ids.split(",").map(Number), status: btn.dataset.status }),
-  });
-  toast(TOASTS[btn.dataset.status]);
+  const ids = btn.dataset.ids.split(",").map(Number);
+  const status = btn.dataset.status === "null" ? null : btn.dataset.status;
+  for (const job of state.jobs) if (ids.includes(job.id)) job.status = status;
+  render();
+  let res;
+  try {
+    res = await fetch("/api/status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids, status }),
+    });
+  } catch {
+    res = null;
+  }
+  if (res && res.ok) toast(TOASTS[btn.dataset.status]);
+  else toast("Kaydedilemedi" + (res ? `: ${(await res.json().catch(() => ({}))).error || res.status}` : ", uygulama kapalı olabilir"));
   await load();
 });
 
 $("refresh-btn").addEventListener("click", () => refresh(true));
+$("sources-btn").addEventListener("click", () => {
+  const panel = $("sources-panel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderSources();
+});
 
 load().then(() => {
   if (state.progress.phase !== "idle") return poll();

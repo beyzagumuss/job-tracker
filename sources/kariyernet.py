@@ -8,6 +8,7 @@ from sources.common import html_to_text
 
 SOURCE = "kariyernet"
 MAY_BE_EMPTY = True
+PARTIAL_LIST = True
 KEYCHAIN_SERVICE = "ilan-takip-gmail"
 IMAP_HOST = "imap.gmail.com"
 LOOKBACK_DAYS = 21

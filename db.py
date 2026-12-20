@@ -5,7 +5,7 @@ from pathlib import Path
 DB_PATH = Path(__file__).parent / "ilanlar.db"
 STATUSES = ("sonra_bak", "basvurdum", "ilgilenmiyorum")
 VERDICTS = ("uygun", "emin_degil", "uygun_degil")
-ADDED_COLUMNS = ("status", "status_at", "verdict", "reason")
+ADDED_COLUMNS = ("status", "status_at", "verdict", "reason", "removed_at")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -114,6 +114,17 @@ def last_runs(conn):
         """
     ).fetchall()
     return [dict(r) for r in rows]
+
+
+def mark_removed(conn, source, present_ids):
+    present = set(present_ids)
+    rows = conn.execute("SELECT id, external_id, removed_at FROM jobs WHERE source = ?", (source,)).fetchall()
+    gone = [(now(), r["id"]) for r in rows if r["external_id"] not in present and r["removed_at"] is None]
+    back = [(r["id"],) for r in rows if r["external_id"] in present and r["removed_at"] is not None]
+    with conn:
+        conn.executemany("UPDATE jobs SET removed_at = ? WHERE id = ?", gone)
+        conn.executemany("UPDATE jobs SET removed_at = NULL WHERE id = ?", back)
+    return len(gone)
 
 
 def set_status(conn, ids, status):

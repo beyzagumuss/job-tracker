@@ -9,6 +9,7 @@ LIST_URL = "https://www.youthall.com/tr/is-ilanlari/?page={page}"
 HEADERS = {"User-Agent": "Mozilla/5.0 (ilan-takip; kisisel kullanim)"}
 REQUEST_DELAY = 1
 MAX_PAGES = 20
+PARTIAL_LIST = True
 APPLY_LABELS = {"Hemen Başvur", "Apply Now"}
 LOCATION_LABELS = ("Çalışma Lokasyonları", "Working Locations")
 DAYS_LEFT = re.compile(r"gün kaldı|Son \d+ gün|days? left|Last \d+ days?", re.I)
